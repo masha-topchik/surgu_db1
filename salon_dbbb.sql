@@ -1,12 +1,13 @@
+-- Создаём таблицы --
 
---Создаём таблицы--
-
+--категории услуг--
 CREATE TABLE service_categories (
     sc_id          SERIAL PRIMARY KEY,
     category_name  VARCHAR(100) NOT NULL,
     description    TEXT
 );
 
+--клиенты--
 CREATE TABLE clients (
     client_id      SERIAL PRIMARY KEY,
     name_client    VARCHAR(100) NOT NULL,
@@ -16,6 +17,7 @@ CREATE TABLE clients (
     notes          TEXT
 );
 
+--услуги(прайс)--
 CREATE TABLE service (
     services_id    SERIAL PRIMARY KEY,
     category_id    INTEGER NOT NULL REFERENCES service_categories(sc_id),
@@ -24,6 +26,7 @@ CREATE TABLE service (
     duration_min   INTEGER NOT NULL
 );
 
+--мастера--
 CREATE TABLE masters (
     master_id      SERIAL PRIMARY KEY,
     full_name      VARCHAR(100) NOT NULL,
@@ -32,6 +35,7 @@ CREATE TABLE masters (
     hire_date      DATE NOT NULL
 );
 
+--посещение--
 CREATE TABLE visits (
     visit_id       SERIAL PRIMARY KEY,
     client_id      INTEGER NOT NULL REFERENCES clients(client_id),
@@ -41,6 +45,7 @@ CREATE TABLE visits (
     status         VARCHAR(20) DEFAULT 'запланирован'
 );
 
+--материалы--
 CREATE TABLE materials (
     material_id    SERIAL PRIMARY KEY,
     material_name  VARCHAR(100) NOT NULL,
@@ -48,6 +53,7 @@ CREATE TABLE materials (
     price_per_unit NUMERIC(10, 2) NOT NULL
 );
 
+-- норма расхода материалов--
 CREATE TABLE service_materials (
     service_id     INTEGER NOT NULL REFERENCES service(services_id),
     material_id    INTEGER NOT NULL REFERENCES materials(material_id),
@@ -55,8 +61,15 @@ CREATE TABLE service_materials (
     PRIMARY KEY (service_id, material_id)
 );
 
---Добавляем данные--
+-- расход материалов --
+CREATE TABLE appointment_materials (
+    appointment_material_id SERIAL PRIMARY KEY,
+    appointment_id          INTEGER NOT NULL REFERENCES visits(visit_id),
+    material_id             INTEGER NOT NULL REFERENCES materials(material_id),
+    quantity_used           NUMERIC(10, 2) NOT NULL DEFAULT 1
+);
 
+-- Добавляем данные --
 INSERT INTO service_categories (category_name, description) VALUES
 ('Уход за лицом', 'Процедуры для кожи лица'),
 ('Уход за волосами', 'Стрижки, окрашивания, укладки'),
@@ -156,6 +169,60 @@ INSERT INTO service_materials (service_id, material_id, quantity) VALUES
 (4, 3, 5.0),
 (5, 4, 15.0);
 
+INSERT INTO appointment_materials (appointment_id, material_id, quantity_used) VALUES
+(1, 1, 15.0),
+(2, 2, 50.0),
+(3, 3, 5.0),
+(4, 1, 10.0),
+(5, 4, 20.0),
+(6, 4, 15.0),
+(8, 1, 12.0),
+(9, 3, 8.0);
 
+--Задания--
+--1. Выручка за месяц
+SELECT
+    DATE_TRUNC('month', v.visit_date) AS month,
+    SUM(s.price) AS revenue
+FROM visits v
+JOIN service s ON s.services_id = v.service_id
+WHERE v.status = 'завершен'
+GROUP BY DATE_TRUNC('month', v.visit_date)
+ORDER BY month;
 
+--2. Месяц, в котором больше всего дней рождения у клиентов
+SELECT
+    EXTRACT(MONTH FROM birthd_date) AS birth_month,
+    COUNT(*) AS clients_count
+FROM clients
+GROUP BY EXTRACT(MONTH FROM birthd_date)
+ORDER BY clients_count DESC
+LIMIT 1;
+
+--3. Самый используемый материал в работе
+SELECT
+    m.material_name,
+    m.unit,
+    SUM(am.quantity_used) AS total_used
+FROM appointment_materials am
+JOIN materials m ON m.material_id = am.material_id
+GROUP BY m.material_name, m.unit
+ORDER BY total_used DESC
+LIMIT 1;
+
+--4. Среднее количество времени на выполнение работы
+SELECT AVG(s.duration_min) AS avg_duration_min
+FROM visits v
+JOIN service s ON s.services_id = v.service_id;
+
+--5. Сколько суммарно принёс каждый клиент
+SELECT
+    c.client_id,
+    c.name_client,
+    COALESCE(SUM(s.price), 0) AS total_spent
+FROM clients c
+LEFT JOIN visits v ON v.client_id = c.client_id AND v.status = 'завершен'
+LEFT JOIN service s ON s.services_id = v.service_id
+GROUP BY c.client_id, c.name_client
+ORDER BY total_spent DESC;
 
