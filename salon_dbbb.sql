@@ -1,4 +1,5 @@
-BEGIN TRANSACTION;
+
+--Создаём таблицы--
 
 CREATE TABLE service_categories (
     sc_id          SERIAL PRIMARY KEY,
@@ -54,7 +55,7 @@ CREATE TABLE service_materials (
     PRIMARY KEY (service_id, material_id)
 );
 
--- ==================== ДАННЫЕ ====================
+--Добавляем данные--
 
 INSERT INTO service_categories (category_name, description) VALUES
 ('Уход за лицом', 'Процедуры для кожи лица'),
@@ -155,6 +156,6 @@ INSERT INTO service_materials (service_id, material_id, quantity) VALUES
 (4, 3, 5.0),
 (5, 4, 15.0);
 
-COMMIT;
+
 
 
