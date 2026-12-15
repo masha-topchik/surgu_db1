@@ -190,16 +190,17 @@ WHERE v.status = 'завершен'
 GROUP BY DATE_TRUNC('month', v.visit_date)
 ORDER BY month;
 
---2. Месяц, в котором больше всего дней рождения у клиентов
+
+-- 2. Месяц, в котором больше всего дней рождения у клиентов
 SELECT
     EXTRACT(MONTH FROM birthd_date) AS birth_month,
     COUNT(*) AS clients_count
 FROM clients
 GROUP BY EXTRACT(MONTH FROM birthd_date)
 ORDER BY clients_count DESC
-LIMIT 1;
+FETCH FIRST 1 ROW ONLY;
 
---3. Самый используемый материал в работе
+-- 3. Самый используемый материал в работе
 SELECT
     m.material_name,
     m.unit,
@@ -208,7 +209,7 @@ FROM appointment_materials am
 JOIN materials m ON m.material_id = am.material_id
 GROUP BY m.material_name, m.unit
 ORDER BY total_used DESC
-LIMIT 1;
+FETCH FIRST 1 ROW ONLY;
 
 --4. Среднее количество времени на выполнение работы
 SELECT AVG(s.duration_min) AS avg_duration_min
